@@ -17,17 +17,6 @@ define('IMAGE_CAPTCHA_FILE_FORMAT_PNG', 2);
 define('IMAGE_CAPTCHA_FILE_FORMAT_TRANSPARENT_PNG', 3);
 
 /**
- * Implements hook_help().
- */
-function image_captcha_help($path, $arg) {
-  switch ($path) {
-    case 'admin/config/people/captcha/image_captcha':
-      $output = '<p>' . t('The image CAPTCHA is a popular challenge where a random textual code is obfuscated in an image. The image is generated on the fly for each request, which is rather CPU intensive for the server. Be careful with the size and computation related settings.') . '</p>';
-      return $output;
-  }
-}
-
-/**
 * Implements hook_config_info().
 */
 function image_captcha_config_info() {

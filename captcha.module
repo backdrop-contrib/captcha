@@ -10,7 +10,8 @@
 
 /**
  * Constants for CAPTCHA persistence.
- * TODO: change these integers to strings because the CAPTCHA settings form saves them as strings in the variables table anyway?
+ * TODO: change these integers to strings because the CAPTCHA settings form
+ * saves them as strings in the variables table anyway?
  */
 
 // Always add a CAPTCHA (even on every page of a multipage workflow).
@@ -141,18 +142,22 @@ function captcha_element_info() {
   $captcha_element = array(
     '#input' => TRUE,
     '#process' => array('captcha_element_process'),
-    // The type of challenge: e.g. 'default', 'none', 'captcha/Math', 'image_captcha/Image'.
+    // The type of challenge: e.g. 'default', 'none', 'captcha/Math',
+    // 'image_captcha/Image'.
     '#captcha_type' => 'default',
     // Forces captcha validation for all cases if TRUE.
     '#captcha_always' => FALSE,
     '#default_value' => '',
-    // CAPTCHA in admin mode: presolve the CAPTCHA and always show it (despite previous successful responses).
+    // CAPTCHA in admin mode: presolve the CAPTCHA and always show it (despite
+    // previous successful responses).
     '#captcha_admin_mode' => FALSE,
     // The default CAPTCHA validation function.
-    // TODO: should this be a single string or an array of strings (combined in OR fashion)?
+    // TODO: should this be a single string or an array of strings (combined in
+    // OR fashion)?
     '#captcha_validate' => 'captcha_validate_strict_equality',
   );
-  // Override the default CAPTCHA validation function for case insensitive validation.
+  // Override the default CAPTCHA validation function for case insensitive
+  // validation.
   // TODO: shouldn't this be done somewhere else, e.g. in form_alter?
   if (CAPTCHA_DEFAULT_VALIDATION_CASE_INSENSITIVE == config_get('captcha.settings', 'default_validation')) {
     $captcha_element['#captcha_validate'] = 'captcha_validate_case_insensitive_equality';
@@ -241,7 +246,8 @@ function captcha_element_process($element, &$form_state, $complete_form) {
     // (note that the CAPTCHA session ID is given as third argument).
     $captcha = module_invoke($captcha_type_module, 'captcha', 'generate', $captcha_type_challenge, $captcha_sid);
     if (!isset($captcha['form']) || !isset($captcha['solution'])) {
-      // The selected module did not return what we expected: log about it and quit.
+      // The selected module did not return what we expected: log about it and
+      // quit.
       watchdog('CAPTCHA',
         'CAPTCHA problem: unexpected result from hook_captcha() of module %module when trying to retrieve challenge type %type for form %form_id.',
         array(
@@ -255,7 +261,8 @@ function captcha_element_process($element, &$form_state, $complete_form) {
     // Add form elements from challenge as children to CAPTCHA form element.
     $element['captcha_widgets'] = $captcha['form'];
 
-    // Add a validation callback for the CAPTCHA form element (when not in admin mode).
+    // Add a validation callback for the CAPTCHA form element (when not in admin
+    // mode).
     if (!$element['#captcha_admin_mode']) {
       $element['#element_validate'] = array('captcha_validate');
     }
@@ -290,7 +297,8 @@ function captcha_element_process($element, &$form_state, $complete_form) {
       );
     }
 
-    // Make sure we can use a top level form value $form_state['values']['captcha_response'], even if the form has #tree=true.
+    // Make sure we can use a top level form value $form_state['values']['captcha_response'],
+    // even if the form has #tree=true.
     $element['#tree'] = FALSE;
 
   }
@@ -396,7 +404,8 @@ function captcha_form_alter(&$form, &$form_state, $form_id) {
     // Get CAPTCHA type and module for given form_id.
     $captcha_point = captcha_get_form_id_setting($form_id);
 
-    // If no captcha point found, check to see if there is a setting for the base form id
+    // If no captcha point found, check to see if there is a setting for the
+    // base form id
     if (!$captcha_point) {
       if (isset($form_state['build_info']['base_form_id'])) {
         $captcha_point = captcha_get_form_id_setting($form_state['build_info']['base_form_id']);
@@ -567,7 +576,8 @@ function captcha_validate_ignore_spaces($solution, $response) {
 }
 
 /**
- * CAPTCHA validation function to tests case insensitive equality while ignoring spaces.
+ * CAPTCHA validation function to tests case insensitive equality while ignoring
+ * spaces.
  *
  * @param string $solution
  *   the solution of the test.
@@ -699,7 +709,8 @@ function captcha_validate($element, &$form_state) {
 
   // Retrieve the solution for the CAPTCHA session.
   // @see https://www.drupal.org/project/captcha/issues/3558256
-  // TODO: is this correct in all cases: see comment and code in previous revisions?
+  // TODO: is this correct in all cases: see comment and code in previous
+  // revisions?
   $csid = $captcha_info['captcha_sid'];
 
   // For non-"show always" persistence, prevent retrieval of solutions for
@@ -723,7 +734,8 @@ function captcha_validate($element, &$form_state) {
     ->fetchField();
   }
 
-  // @todo: what is the result when there is no entry for the captcha_session? in D6 it was FALSE, what in D7?
+  // @todo: what is the result when there is no entry for the captcha_session?
+  // in D6 it was FALSE, what in D7?
   if ($solution === FALSE) {
     // Unknown challenge_id.
     // TODO: this probably never happens anymore now that there is detection
@@ -745,11 +757,13 @@ function captcha_validate($element, &$form_state) {
     }
     // Check the response with the CAPTCHA validation function.
     // Apart from the traditional expected $solution and received $response,
-    // we also provide the CAPTCHA $element and $form_state arrays for more advanced use cases.
+    // we also provide the CAPTCHA $element and $form_state arrays for more
+    // advanced use cases.
     if ($captcha_validate($solution, $captcha_response, $element, $form_state)) {
       // Correct answer.
 
-      // Store form_id in session (but only if it is useful to do so, avoid setting stuff in session unnecessarily).
+      // Store form_id in session (but only if it is useful to do so, avoid
+      // setting stuff in session unnecessarily).
       if ($captcha_persistence == CAPTCHA_PERSISTENCE_SKIP_ONCE_SUCCESSFUL || $captcha_persistence == CAPTCHA_PERSISTENCE_SKIP_ONCE_SUCCESSFUL_PER_FORM_TYPE) {
         $_SESSION['captcha_success_form_ids'][$form_id] = $form_id;
       }
@@ -838,7 +852,8 @@ function captcha_set_exclusive_form_error($name, $message, &$form_state): void {
  * Pre-render callback for additional processing of a CAPTCHA form element.
  *
  * This encompasses tasks that should happen after the general FAPI processing
- * (building, submission and validation) but before rendering (e.g. storing the solution).
+ * (building, submission and validation) but before rendering (e.g. storing the
+ * solution).
  *
  * @param array $element
  *   the CAPTCHA form element

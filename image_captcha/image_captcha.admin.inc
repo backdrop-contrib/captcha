@@ -29,6 +29,10 @@ function image_captcha_settings_form() {
     return $form;
   }
 
+  $form['help'] = array(
+    '#markup' => '<p>' . t('The image CAPTCHA is a popular challenge where a random textual code is obfuscated in an image. The image is generated on the fly for each request, which is rather CPU intensive for the server. Be careful with the size and computation related settings.') . '</p>',
+  );
+
   $form['image_captcha_example'] = array(
     '#type' => 'fieldset',
     '#title' => t('Example'),
