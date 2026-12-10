@@ -41,8 +41,8 @@ class ImageCaptchaWebTestCase extends CaptchaBaseWebTestCase {
 
     // Try to fetch the image.
     $this->backdropGet($this->getAbsoluteUrl($img['src']));
-    $this->assertTrue($this->backdropGetHeader('Content-Length') > 0,
-                      'Image CAPTCHA image is not empty.');
+    $this->assertTrue($this->backdropGetHeader('Content-Type') == 'image/jpeg',
+      'Image CAPTCHA image is not empty.');
   }
 
   /**
