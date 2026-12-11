@@ -186,6 +186,7 @@ function _captcha_update_captcha_session($captcha_sid, $solution) {
     ->fields(array(
       'timestamp' => REQUEST_TIME,
       'solution' => $solution,
+      'status' => CAPTCHA_STATUS_UNSOLVED,
     ))
     ->execute();
 }
