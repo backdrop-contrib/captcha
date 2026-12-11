@@ -660,12 +660,32 @@ function _captcha_get_posted_captcha_info($element, $form_state, $this_form_id) 
       // and the database query should also be more efficient (because there is
       // an index on the CAPTCHA session ID).
       if ($posted_captcha_sid != NULL) {
-        $expected_captcha_token = db_query(
-          "SELECT token FROM {captcha_sessions} WHERE csid = :csid",
-          array(':csid' => $posted_captcha_sid)
-        )->fetchField();
+        $expected_captcha_token = db_select('captcha_sessions', 'cs')
+          ->fields('cs', array('token'))
+          ->condition('csid', $posted_captcha_sid)
+          // Only for unsolved sessions to prevent replay:
+          ->condition('status', CAPTCHA_STATUS_UNSOLVED)
+          ->execute()
+          ->fetchField();
 
-        if ($expected_captcha_token !== $posted_captcha_token) {
+        // A solved or unknown session returns FALSE from the query above, and
+        // a POST that drops the captcha_token field sends NULL. Treat any
+        // difference from the posted token, including these, as a reuse
+        // attempt. Comparing against FALSE explicitly keeps this independent of
+        // how the database layer represents a NULL token column.
+        if ($expected_captcha_token === FALSE || $expected_captcha_token !== $posted_captcha_token) {
+          // The captcha_cacheable flag only suppresses the log message.
+          if (empty($input['captcha_cacheable'])) {
+            watchdog('captcha', t(
+              'CAPTCHA session reuse attack detected on %form_id. Posted CAPTCHA token: %posted_captcha_token. Expected captcha token: %expected_captcha_token',
+              array(
+                '%form_id' => $this_form_id,
+                '%expected_captcha_token' => var_export($expected_captcha_token, TRUE),
+                '%posted_captcha_token' => var_export($posted_captcha_token, TRUE),
+              )
+            ), array(), WATCHDOG_DEBUG);
+          }
+
           $reuse_attack = empty($form_state['input']['captcha_cacheable']);
           // Invalidate the CAPTCHA session.
           $posted_captcha_sid = NULL;
