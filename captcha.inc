@@ -523,3 +523,26 @@ function _captcha_insert_captcha_element(&$form, $placement, $captcha_element) {
     }
   }
 }
+
+/**
+ * Checks if the challenge was solved in a submission that failed validation.
+ *
+ * For "per form instance" persistence, the CAPTCHA must then show again.
+ *
+ * @param array $element
+ *   The CAPTCHA form element.
+ * @param int|string|null $captcha_persistence
+ *   The CAPTCHA persistence setting.
+ *
+ * @return bool
+ *   TRUE if the CAPTCHA session must show a new challenge, FALSE otherwise.
+ *
+ * @see https://www.drupal.org/project/captcha/issues/3635176
+ */
+function captcha_solved_in_failed_submission(array $element, $captcha_persistence): bool {
+  // A solution is set only if a challenge was generated in this request.
+  // Thus, a session solved in an earlier step of a workflow stays omitted.
+  return $captcha_persistence == CAPTCHA_PERSISTENCE_SKIP_ONCE_SUCCESSFUL_PER_FORM_INSTANCE
+    && isset($element['#captcha_info']['solution'], $element['captcha_widgets'])
+    && form_get_errors();
+}
