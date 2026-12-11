@@ -201,13 +201,32 @@ function captcha_element_process($element, &$form_state, $complete_form) {
     '#value' => $captcha_sid,
   );
 
-  $captcha_token = db_select('captcha_sessions', 'c')
-    ->fields('c', array('token'))
+  // Get the status and token of the CAPTCHA session. A NULL token means it
+  // has not been issued yet or was consumed by a previous submission.
+  $captcha_session = db_select('captcha_sessions', 'c')
+    ->fields('c', array('status', 'token'))
     ->condition('csid', $captcha_sid)
     ->execute()
-    ->fetchField();
+    ->fetchObject();
+  $captcha_token = $captcha_session ? $captcha_session->token : NULL;
   if (!isset($captcha_token) && !$form_state['submitted']) {
     // Additional one-time CAPTCHA token: store in database and send with form.
+    $captcha_token = md5(mt_rand());
+    db_update('captcha_sessions')
+      ->fields(array('token' => $captcha_token))
+      ->condition('csid', $captcha_sid)
+      ->execute();
+  }
+  elseif ($captcha_session && isset($captcha_session->status)
+    && $captcha_session->status == CAPTCHA_STATUS_SOLVED
+    && $form_state['submitted'] && $this_form_id == $posted_form_id
+    && isset($posted_captcha_sid)) {
+    // The form instance with this already-solved CAPTCHA session is being
+    // re-rendered for its next submission step (e.g. comment preview
+    // followed by save, or correcting other validation errors on the same
+    // form instance). Mint a fresh one-time token so the re-rendered form
+    // can prove continuity on the next submission, while the session ID
+    // alone stays worthless for replay attempts.
     $captcha_token = md5(mt_rand());
     db_update('captcha_sessions')
       ->fields(array('token' => $captcha_token))
@@ -660,38 +679,54 @@ function _captcha_get_posted_captcha_info($element, $form_state, $this_form_id) 
       // and the database query should also be more efficient (because there is
       // an index on the CAPTCHA session ID).
       if ($posted_captcha_sid != NULL) {
-        $expected_captcha_token = db_select('captcha_sessions', 'cs')
-          ->fields('cs', array('token'))
+        // Load the status and token of the posted CAPTCHA session. A NULL
+        // token means it has not been issued yet or was consumed by a
+        // previous submission of the same session.
+        $posted_session = db_select('captcha_sessions', 'cs')
+          ->fields('cs', array('status', 'token'))
           ->condition('csid', $posted_captcha_sid)
-          // Only for unsolved sessions to prevent replay:
-          ->condition('status', CAPTCHA_STATUS_UNSOLVED)
           ->execute()
-          ->fetchField();
+          ->fetchObject();
 
-        // A solved or unknown session returns FALSE from the query above, and
-        // a POST that drops the captcha_token field sends NULL. Treat any
-        // difference from the posted token, including these, as a reuse
-        // attempt. Comparing against FALSE explicitly keeps this independent of
-        // how the database layer represents a NULL token column.
-        if ($expected_captcha_token === FALSE || $expected_captcha_token !== $posted_captcha_token) {
+        $token_ok = FALSE;
+        if ($posted_session) {
+          if ($posted_session->status == CAPTCHA_STATUS_SOLVED) {
+            // Continuation of a form instance whose CAPTCHA was already
+            // solved (e.g. preview-then-save, or correcting other validation
+            // errors on a later step of the same form instance). The posted
+            // token must be the fresh one-time token minted when the form was
+            // re-rendered; it is consumed below, so the session ID alone
+            // stays worthless for replay attempts.
+            $token_ok = !empty($posted_session->token) && $posted_captcha_token === $posted_session->token;
+          }
+          else {
+            // Unsolved session: the stored token must match the posted token.
+            // Both may legitimately be NULL (e.g. a re-rendered form whose
+            // token was consumed without re-arming the session). Unknown
+            // sessions miss the branch above and fail as a reuse attempt.
+            $token_ok = $posted_session->token === $posted_captcha_token;
+          }
+        }
+
+        if (!$token_ok) {
           // The captcha_cacheable flag only suppresses the log message.
-          if (empty($input['captcha_cacheable'])) {
+          $reuse_attack = empty($form_state['input']['captcha_cacheable']);
+          if ($reuse_attack) {
             watchdog('captcha', t(
               'CAPTCHA session reuse attack detected on %form_id. Posted CAPTCHA token: %posted_captcha_token. Expected captcha token: %expected_captcha_token',
               array(
                 '%form_id' => $this_form_id,
-                '%expected_captcha_token' => var_export($expected_captcha_token, TRUE),
+                '%expected_captcha_token' => var_export($posted_session ? $posted_session->token : FALSE, TRUE),
                 '%posted_captcha_token' => var_export($posted_captcha_token, TRUE),
               )
             ), array(), WATCHDOG_DEBUG);
           }
 
-          $reuse_attack = empty($form_state['input']['captcha_cacheable']);
           // Invalidate the CAPTCHA session.
           $posted_captcha_sid = NULL;
         }
 
-        // Invalidate CAPTCHA token to avoid reuse.
+        // Consume the one-time token to avoid reuse.
         db_update('captcha_sessions')
           ->fields(array('token' => NULL))
           ->condition('csid', $posted_captcha_sid)
