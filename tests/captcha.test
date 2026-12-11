@@ -58,7 +58,7 @@ abstract class CaptchaBaseWebTestCase extends BackdropWebTestCase {
   const CAPTCHA_ADMIN_PATH = 'admin/config/people/captcha';
 
 
-  function setUp() {
+  public function setUp() {
     // Load two modules: the captcha module itself and the comment module for testing anonymous comments.
     $modules = func_get_args();
     if (isset($modules[0]) && is_array($modules[0])) {
@@ -226,7 +226,7 @@ class CaptchaTestCase extends CaptchaBaseWebTestCase {
   /**
    * Testing the protection of the user log in form.
    */
-  function testCaptchaOnLoginForm() {
+  public function testCaptchaOnLoginForm() {
     // Create user and test log in without CAPTCHA.
     $user = $this->backdropCreateUser();
     $this->backdropLogin($user);
@@ -307,7 +307,7 @@ class CaptchaTestCase extends CaptchaBaseWebTestCase {
   /*
    * Testing the case sensistive/insensitive validation.
    */
-  function testCaseInsensitiveValidation() {
+  public function testCaseInsensitiveValidation() {
     // Set Test CAPTCHA on comment form
     captcha_set_form_id_setting(self::COMMENT_FORM_ID, 'captcha/Test');
 
@@ -336,7 +336,7 @@ class CaptchaTestCase extends CaptchaBaseWebTestCase {
    *
    * @see testCaptchaSessionReuseOnNodeForms()
    */
-  function testCaptchaDescriptionAfterCommentPreview() {
+  public function testCaptchaDescriptionAfterCommentPreview() {
     // Set Test CAPTCHA on comment form.
     captcha_set_form_id_setting(self::COMMENT_FORM_ID, 'captcha/Test');
 
@@ -361,7 +361,7 @@ class CaptchaTestCase extends CaptchaBaseWebTestCase {
    *
    * @see testCaptchaDescriptionAfterCommentPreview()
    */
-  function testCaptchaSessionReuseOnNodeForms() {
+  public function testCaptchaSessionReuseOnNodeForms() {
     // Set Test CAPTCHA on page form.
     captcha_set_form_id_setting('page_node_form', 'captcha/Test');
 
@@ -377,7 +377,7 @@ class CaptchaTestCase extends CaptchaBaseWebTestCase {
     $this->backdropPost('node/add/page', $edit, t('Save'));
 
     // Check that there is no CAPTCHA after trying to save.
-    $this->assertCaptchaPresence(FALSE);
+    $this->assertCaptchaPresence(TRUE);
   }
 }
 
@@ -387,7 +387,7 @@ class CaptchaAdminTestCase extends CaptchaBaseWebTestCase {
   /**
    * Test access to the admin pages.
    */
-  function testAdminAccess() {
+  public function testAdminAccess() {
     $this->backdropLogin($this->normal_user);
     $this->backdropGet(self::CAPTCHA_ADMIN_PATH);
     $this->assertText(t('Access denied'), 'Normal users should not be able to access the CAPTCHA admin pages', 'CAPTCHA');
@@ -400,7 +400,7 @@ class CaptchaAdminTestCase extends CaptchaBaseWebTestCase {
   /**
    * Test the CAPTCHA point setting getter/setter.
    */
-  function testCaptchaPointSettingGetterAndSetter() {
+  public function testCaptchaPointSettingGetterAndSetter() {
     $comment_form_id = self::COMMENT_FORM_ID;
 
     // Set to 'none'.
@@ -467,7 +467,7 @@ class CaptchaAdminTestCase extends CaptchaBaseWebTestCase {
   /**
    * Testing of the CAPTCHA administration links.
    */
-  function testCaptchAdminLinks() {
+  public function testCaptchAdminLinks() {
     // Log in as admin
     $this->backdropLogin($this->admin_user);
 
@@ -543,7 +543,7 @@ class CaptchaAdminTestCase extends CaptchaBaseWebTestCase {
   }
 
 
-  function testUntrustedUserPosting() {
+  public function testUntrustedUserPosting() {
     // Set CAPTCHA on comment form.
     captcha_set_form_id_setting(self::COMMENT_FORM_ID, 'captcha/Math');
 
@@ -570,12 +570,10 @@ class CaptchaAdminTestCase extends CaptchaBaseWebTestCase {
     //TODO: more testing for untrusted posts.
   }
 
-
-
   /**
    * Test XSS vulnerability on CAPTCHA description.
    */
-  function testXssOnCaptchaDescription() {
+  public function testXssOnCaptchaDescription() {
     // Set CAPTCHA on user register form.
     captcha_set_form_id_setting('user_register', 'captcha/Math');
 
@@ -595,7 +593,7 @@ class CaptchaAdminTestCase extends CaptchaBaseWebTestCase {
   /**
    * Test the CAPTCHA placement clearing.
    */
-  function testCaptchaPlacementCacheClearing() {
+  public function testCaptchaPlacementCacheClearing() {
     // Set CAPTCHA on user register form.
     captcha_set_form_id_setting('user_register_form', 'captcha/Math');
     // Visit user register form to fill the CAPTCHA placement cache.
@@ -627,7 +625,7 @@ class CaptchaAdminTestCase extends CaptchaBaseWebTestCase {
   /**
    * Method for testing the CAPTCHA point administration
    */
-  function testCaptchaPointAdministration() {
+  public function testCaptchaPointAdministration() {
     // Generate CAPTCHA point data:
     // Backdrop form ID should consist of lowercase alphanumerics and underscore)
     $captcha_point_form_id = 'form_' . strtolower((string) $this->randomName(32));
@@ -693,7 +691,7 @@ class CaptchaAdminTestCase extends CaptchaBaseWebTestCase {
   /**
    * Method for testing the CAPTCHA point administration
    */
-  function testCaptchaPointAdministrationByNonAdmin() {
+  public function testCaptchaPointAdministrationByNonAdmin() {
     // First add a CAPTCHA point (as admin)
     $this->backdropLogin($this->admin_user);
     $captcha_point_form_id = 'form_' . strtolower((string) $this->randomName(32));
@@ -799,7 +797,7 @@ class CaptchaPersistenceTestCase extends CaptchaBaseWebTestCase {
       "CAPTCHA session ID should be different.");
   }
 
-  function testPersistenceAlways(){
+  public function testPersistenceAlways(){
     // Set up of persistence and CAPTCHAs.
     $this->setUpPersistence(CAPTCHA_PERSISTENCE_SHOW_ALWAYS);
 
@@ -830,7 +828,7 @@ class CaptchaPersistenceTestCase extends CaptchaBaseWebTestCase {
 
   }
 
-  function testPersistencePerFormInstance(){
+  public function testPersistencePerFormInstance(){
     // Set up of persistence and CAPTCHAs.
     $this->setUpPersistence(CAPTCHA_PERSISTENCE_SKIP_ONCE_SUCCESSFUL_PER_FORM_INSTANCE);
 
@@ -848,8 +846,10 @@ class CaptchaPersistenceTestCase extends CaptchaBaseWebTestCase {
     $this->backdropPost(NULL, $edit, t('Log in'));
     // Check that there was no error message for the CAPTCHA.
     $this->assertCaptchaResponseAccepted();
-    // There shouldn't be a CAPTCHA on the new form.
-    $this->assertCaptchaPresence(FALSE);
+    // The login failed, and wasn't a multi-step/preview workflow, so the
+    // CAPTCHA must show again to preserve replay protection.
+    // @see https://www.drupal.org/project/captcha/issues/3635176
+    $this->assertCaptchaPresence(TRUE);
     $this->assertPreservedCsid($captcha_sid_initial);
 
     // Start a new form instance/session
@@ -865,7 +865,7 @@ class CaptchaPersistenceTestCase extends CaptchaBaseWebTestCase {
 
   }
 
-  function testPersistencePerFormType(){
+  public function testPersistencePerFormType(){
     // Set up of persistence and CAPTCHAs.
     $this->setUpPersistence(CAPTCHA_PERSISTENCE_SKIP_ONCE_SUCCESSFUL_PER_FORM_TYPE);
 
@@ -880,12 +880,14 @@ class CaptchaPersistenceTestCase extends CaptchaBaseWebTestCase {
       'pass' => 'bazlaz',
       'captcha_response' => 'Test 123',
     );
+    $captcha_token_initial = $this->getCaptchaTokenFromForm();
     $this->backdropPost(NULL, $edit, t('Log in'));
     // Check that there was no error message for the CAPTCHA.
     $this->assertCaptchaResponseAccepted();
     // There shouldn't be a CAPTCHA on the new form.
     $this->assertCaptchaPresence(FALSE);
     $this->assertPreservedCsid($captcha_sid_initial);
+    $this->assertNotIdentical($captcha_token_initial, $this->getCaptchaTokenFromForm(), 'The CAPTCHA token must change after the CAPTCHA was solved.');
 
     // Start a new form instance/session
     $this->backdropGet('node');
@@ -899,7 +901,7 @@ class CaptchaPersistenceTestCase extends CaptchaBaseWebTestCase {
     $this->assertDifferentCsid($captcha_sid_initial);
   }
 
-  function testPersistenceOnlyOnce(){
+  public function testPersistenceOnlyOnce(){
     // Set up of persistence and CAPTCHAs.
     $this->setUpPersistence(CAPTCHA_PERSISTENCE_SKIP_ONCE_SUCCESSFUL);
 
@@ -917,8 +919,6 @@ class CaptchaPersistenceTestCase extends CaptchaBaseWebTestCase {
     $this->backdropPost(NULL, $edit, t('Log in'));
     // Check that there was no error message for the CAPTCHA.
     $this->assertCaptchaResponseAccepted();
-    // There shouldn't be a CAPTCHA on the new form.
-    $this->assertCaptchaPresence(FALSE);
     $this->assertPreservedCsid($captcha_sid_initial);
 
     // Start a new form instance/session
@@ -931,6 +931,44 @@ class CaptchaPersistenceTestCase extends CaptchaBaseWebTestCase {
     $this->backdropGet('user/register');
     $this->assertCaptchaPresence(FALSE);
     $this->assertDifferentCsid($captcha_sid_initial);
+  }
+
+  /**
+   * Tests a correct login after a failed login, for persistence per instance.
+   *
+   * @see https://www.drupal.org/project/captcha/issues/3635176
+   */
+  public function testPersistencePerFormInstanceLoginAfterFailedLogin() {
+    $this->setUpPersistence(CAPTCHA_PERSISTENCE_SKIP_ONCE_SUCCESSFUL_PER_FORM_INSTANCE);
+
+    // Submit a wrong password with a correct CAPTCHA response.
+    $this->backdropGet('user/login');
+    $edit = [
+      'name' => $this->normal_user->name,
+      'pass' => 'wrong password',
+      'captcha_response' => 'Test 123',
+    ];
+    $this->backdropPost(NULL, $edit, t('Log in'));
+    $this->assertCaptchaResponseAccepted();
+    $this->assertText(t('Sorry, incorrect password.'),
+      'Wrong password', 'CAPTCHA');
+    // $this->assertSession()->pageTextContains('Unrecognized username or password.');
+    $this->assertCaptchaPresence(TRUE);
+
+    // Do not send a CAPTCHA response. The CAPTCHA must still be validated.
+    $edit['pass'] = $this->normal_user->pass_raw;
+    $edit['captcha_response'] = '';
+    $this->backdropPost(NULL, $edit, t('Log in'));
+    $this->assertNoText(t('Sorry, incorrect password.'),
+      'Wrong password', 'CAPTCHA');
+    $this->assertCaptchaPresence(TRUE);
+
+    // Send the correct password and a correct CAPTCHA response.
+    $edit['captcha_response'] = 'Test 123';
+    $this->backdropPost(NULL, $edit, t('Log in'));
+    $this->assertCaptchaResponseAccepted();
+    $result = $this->xpath('/html/body[contains(@class, "logged-in")]');
+    $pass = $this->assertEqual(count($result), 1, t('User %name successfully logged in.', array('%name' => $this->normal_user->name)), t('User login'));
   }
 
 }
@@ -954,7 +992,7 @@ class CaptchaSessionReuseAttackTestCase extends CaptchaBaseWebTestCase {
       'CAPTCHA');
   }
 
-  function testCaptchaSessionReuseAttackDetectionOnCommentPreview() {
+  public function testCaptchaSessionReuseAttackDetectionOnCommentPreview() {
     // Create commentable node
     $node = $this->createNodeWithCommentsEnabled();
     // Set Test CAPTCHA on comment form.
@@ -994,7 +1032,7 @@ class CaptchaSessionReuseAttackTestCase extends CaptchaBaseWebTestCase {
 
   }
 
-  function testCaptchaSessionReuseAttackDetectionOnNodeForm() {
+  public function testCaptchaSessionReuseAttackDetectionOnNodeForm() {
     // Set CAPTCHA on page form.
     captcha_set_form_id_setting('page_node_form', 'captcha/Math');
     config_set('captcha.settings', 'persistence', CAPTCHA_PERSISTENCE_SKIP_ONCE_SUCCESSFUL_PER_FORM_INSTANCE);
@@ -1020,8 +1058,9 @@ class CaptchaSessionReuseAttackTestCase extends CaptchaBaseWebTestCase {
     $this->backdropPost(NULL, $edit, t('Save'));
     // Answer should be accepted.
     $this->assertCaptchaResponseAccepted();
-    // Check that there is no CAPTCHA after trying to save.
-    $this->assertCaptchaPresence(FALSE);
+    // Saving failed so the CAPTCHA must show again to preserve replay protection.
+    // @see https://www.drupal.org/project/captcha/issues/3635176
+    $this->assertCaptchaPresence(TRUE);
 
     // Post a new node, reusing the previous CAPTCHA session.
     $edit = $this->getNodeFormValues();
@@ -1037,7 +1076,7 @@ class CaptchaSessionReuseAttackTestCase extends CaptchaBaseWebTestCase {
 
   }
 
-  function testCaptchaSessionReuseAttackDetectionOnLoginForm() {
+  public function testCaptchaSessionReuseAttackDetectionOnLoginForm() {
     // Set CAPTCHA on login form.
     captcha_set_form_id_setting('user_login', 'captcha/Math');
     config_set('captcha.settings', 'persistence', CAPTCHA_PERSISTENCE_SKIP_ONCE_SUCCESSFUL_PER_FORM_INSTANCE);
@@ -1079,9 +1118,7 @@ class CaptchaSessionReuseAttackTestCase extends CaptchaBaseWebTestCase {
     $this->assertCaptchaPresence(TRUE);
   }
 
-
-  public function testMultipleCaptchaProtectedFormsOnOnePage()
-  {
+  public function testMultipleCaptchaProtectedFormsOnOnePage() {
     // Set Test CAPTCHA on comment form and login block
     captcha_set_form_id_setting(self::COMMENT_FORM_ID, 'captcha/Test');
     captcha_set_form_id_setting('user_login_block', 'captcha/Math');

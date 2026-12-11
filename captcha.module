@@ -894,7 +894,12 @@ function captcha_pre_render_process($element) {
   // of multi-page forms. Take previewing a node submission for example:
   // when the challenge is solved correctely on preview, the form is still
   // not completely submitted, but the CAPTCHA can be skipped.
-  if (_captcha_required_for_user($captcha_sid, $form_id) || $element['#captcha_admin_mode'] || $element['#captcha_always']) {
+  $captcha_persistence = config_get('captcha.settings', 'persistence');
+  $captcha_required = _captcha_required_for_user($captcha_sid, $form_id);
+  $rearm_session = !$captcha_required && captcha_solved_in_failed_submission($element, $captcha_persistence);
+
+  // if (_captcha_required_for_user($captcha_sid, $form_id) || $element['#captcha_admin_mode'] || $element['#captcha_always']) {
+  if ($captcha_required || $rearm_session || $element['#captcha_admin_mode']) {
     // Prevent caching of the page with CAPTCHA elements.
     // This needs to be done only if the captcha is actually displayed.
     // The captcha display will be skipped only in 2 cases:
@@ -915,9 +920,9 @@ function captcha_pre_render_process($element) {
     // For "show always" persistence, regenerate the token after validation
     // since it may have been invalidated to prevent replay attacks. This
     // ensures the rendered form has a valid token for the next submission.
+    // A re-armed session also needs a new token.
     // @see https://www.drupal.org/project/captcha/issues/3558256
-    $captcha_persistence = config_get('captcha.settings', 'persistence');
-    if ($captcha_persistence == CAPTCHA_PERSISTENCE_SHOW_ALWAYS) {
+    if ($captcha_persistence == CAPTCHA_PERSISTENCE_SHOW_ALWAYS || $rearm_session) {
       $new_token = md5(mt_rand());
       db_update('captcha_sessions')
         ->fields(array('token' => $new_token))
